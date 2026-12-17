@@ -1,0 +1,37 @@
+﻿import {readdirSync} from "node:fs";
+import assert from "node:assert/strict";
+const api = {};
+for (const file of readdirSync(".", {recursive:true}).filter(f=>f.endsWith(".js"))) {
+  Object.assign(api, await import("./"+file.replaceAll("\\","/")));
+}
+assert.equal(api.getType(NaN),"nan");
+assert.equal(api.parsePrice("1 299,50 ₽"),1299.5);
+assert.throws(()=>api.parsePrice("руб."));
+assert(api.isPalindrome("А роза упала на лапу Азора"));
+assert.deepEqual(api.intersection([2,2,1],[1,2]),[2,1]);
+assert.deepEqual(api.countWords("Слово, слово!"),{слово:2});
+assert.equal(api.get({a:{b:0}},"a.b",1),0);
+assert.deepEqual(api.mergeIntervals([[2,4],[1,2]]),[[1,4]]);
+assert.deepEqual(api.onlineTogether([[1,4]],[[2,5]]),[[2,4]]);
+assert.throws(()=>api.getRoute([{from:"A",to:"B"}],"X"));
+assert(api.isEqual({a:[1]},{a:[1]}));
+assert(!api.isEqual({a:undefined},{b:undefined}));
+let n=0;
+assert.equal(await api.pollUntil(async()=>++n,v=>v===3,1,3),3);
+await assert.rejects(api.withTimeout(new Promise(()=>{}),3));
+const calls=[];
+const search=api.debounce(q=>calls.push(q),2);
+search("r");search("rick");await api.delay(15);
+assert.deepEqual(calls,["rick"]);
+globalThis.fetch=async url=>({ok:!url.includes("999"),status:url.includes("999")?404:200,json:async()=>({name:url.split("/").at(-1),results:[url],info:{next:url==="first"?"last":null}})});
+assert.deepEqual(await api.getAllPages("first"),["first","last"]);
+assert.deepEqual(await api.getCharacterNames([3,1]),["3","1"]);
+assert.deepEqual(await api.loadUsersReport([1,999]),{loaded:["1"],failed:[999]});
+assert.deepEqual(await api.searchCharacters("999"),[]);
+const cache=api.createCachedFetcher();
+await Promise.all([cache.get("a"),cache.get("a")]);
+assert.equal(cache.requestCount,1);
+await assert.rejects(cache.get("999"));
+await assert.rejects(cache.get("999"));
+assert.equal(cache.requestCount,3);
+console.log("OK");
